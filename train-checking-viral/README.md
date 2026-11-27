@@ -13,7 +13,7 @@ Everything inside the same script includes **multiple randomized variants and se
 | `dist/scripts/TrainCheckingViral.dll` | Compiled ScriptHookVDotNet v3 mod (no `NativeUI.dll` conflicts; works alongside Menyoo & NativeUI) |
 | `dist/scripts/TrainCheckingConfig.ini` | Hotkeys, vertical safe-zone toggles, sky text settings, weapon rainbow & custom Indian addon vehicle names |
 | `dist/scripts/TrainCheckingEvents.txt` | Event queue read by GTA V for sky names, remote Haan/Nahi answers, calls, and chat votes |
-| `dist/scripts/TrainCheckingSounds/` | Sound effects for **Haan / Naa / Slap** (comes with built-in chimes/buzzers; drop your own `haan_*.wav/.mp3` or `nahi_*.wav/.mp3` / `naa_*.wav/.mp3` voice clips here!) |
+| `dist/scripts/TrainCheckingSounds/` | Drop your downloaded/recorded **human voice clips** (`haan_*.mp3/.wav`, `naa_*.mp3`, `nahi_*.mp3`, `slap_*.mp3`) here; if empty, uses GTA V's real human NPC voice (`GENERIC_YES` / `GENERIC_NO`) with zero music/beeps |
 | `src/TrainCheckingViral.3.cs` | Full C# source code (can be used instead of the `.dll` if you prefer loose `.3.cs` script loading) |
 | `bridge/live_bridge.py` & `StartLiveBridge.bat` | Local web dashboard + YouTube Live / Streamer.bot / TikFinity webhook bridge (`http://127.0.0.1:8765`) |
 

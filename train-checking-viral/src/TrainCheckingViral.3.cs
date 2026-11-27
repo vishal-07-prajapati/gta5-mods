@@ -178,6 +178,7 @@ namespace TrainCheckingViral
         private string _soundsDir;
         private SoundPlayer _soundPlayer;
         private bool _customHaanNahiSounds = true;
+        private bool _playInterrogationBeeps = false;
 
         [DllImport("winmm.dll", CharSet = CharSet.Auto)]
         private static extern int mciSendString(string command, StringBuilder returnValue, int returnLength, IntPtr winHandle);
@@ -444,7 +445,8 @@ namespace TrainCheckingViral
                     "RpCopImmunity=true\r\n" +
                     "AutoWeaponRainbow=false\r\n" +
                     "WeaponRainbowInterval=0.35\r\n" +
-                    "CustomHaanNahiSounds=true\r\n\r\n" +
+                    "CustomHaanNahiSounds=true\r\n" +
+                    "PlayInterrogationBeeps=false\r\n\r\n" +
                     "[SkyShoutout]\r\n" +
                     "EnableFireworks=true\r\n" +
                     "DurationSeconds=9.0\r\n" +
@@ -483,6 +485,7 @@ namespace TrainCheckingViral
             _autoWeaponRainbow = cfg.GetValue("VerticalStream", "AutoWeaponRainbow", false);
             _weaponRainbowInterval = ClampFloat(cfg.GetValue("VerticalStream", "WeaponRainbowInterval", 0.35f), 0.08f, 3.0f);
             _customHaanNahiSounds = cfg.GetValue("VerticalStream", "CustomHaanNahiSounds", true);
+            _playInterrogationBeeps = cfg.GetValue("VerticalStream", "PlayInterrogationBeeps", false);
 
             _skyFireworksEnabled = cfg.GetValue("SkyShoutout", "EnableFireworks", true);
             _skyDurationSeconds = ClampFloat(cfg.GetValue("SkyShoutout", "DurationSeconds", 9.0f), 3.0f, 25.0f);
@@ -2057,40 +2060,66 @@ namespace TrainCheckingViral
             Vector3 pushDir = Game.Player.Character.ForwardVector * 7.5f + new Vector3(0f, 0f, 3.8f);
             target.ApplyForce(pushDir);
             GameplayCamera.Shake(CameraShake.Hand, 0.35f);
-            Audio.PlaySoundFrontend("LOSER", "HUD_AWARDS");
-            PlayCustomSoundByPrefix("slap");
+            if (!PlayCustomSoundByPrefix("slap", "thappad") && _playInterrogationBeeps)
+            {
+                Audio.PlaySoundFrontend("LOSER", "HUD_AWARDS");
+            }
             TriggerSlowMo(1.5f);
             ShowCenterBanner("BHAI NE MAARA THAPPAD!", "Suspect flying on stream!", Color.Orange, 3.0f);
         }
 
         private void PlayInterrogationSound(Ped target, bool isHaan, bool isLieAlarm)
         {
-            if (target != null && target.Exists())
-            {
-                target.PlayAmbientSpeech(isHaan ? "GENERIC_YES" : "GENERIC_NO", isLieAlarm ? SpeechModifier.ForceShouted : SpeechModifier.Force);
-            }
-
+            bool playedHumanFile;
             if (isHaan)
             {
-                Audio.PlaySoundFrontend("BASE_JUMP_PASSED", "HUD_AWARDS");
-                Audio.PlaySoundFrontend("Beep_Green", "DLC_HEIST_HACKING_SNAKE_SOUNDS");
-                PlayCustomSoundByPrefix("haan", "yes");
+                playedHumanFile = PlayCustomSoundByPrefix("haan", "ha", "yes");
+            }
+            else if (isLieAlarm)
+            {
+                playedHumanFile = PlayCustomSoundByPrefix("lie", "jhut") || PlayCustomSoundByPrefix("nahi", "naa", "na", "no");
             }
             else
             {
-                Audio.PlaySoundFrontend("ERROR", "HUD_FRONTEND_DEFAULT_SOUNDSET");
-                Audio.PlaySoundFrontend("Beep_Red", "DLC_HEIST_HACKING_SNAKE_SOUNDS");
-                if (isLieAlarm)
-                {
-                    if (!PlayCustomSoundByPrefix("lie", "jhut"))
-                    {
-                        PlayCustomSoundByPrefix("nahi", "naa", "no");
-                    }
-                }
-                else
-                {
-                    PlayCustomSoundByPrefix("nahi", "naa", "no");
-                }
+                playedHumanFile = PlayCustomSoundByPrefix("nahi", "naa", "na", "no");
+            }
+
+            if (playedHumanFile)
+            {
+                PlayFacialTalk(target, true);
+            }
+            else if (target != null && target.Exists())
+            {
+                // Fallback to GTA V's built-in human ped voice when no custom audio file is added yet
+                target.PlayAmbientSpeech(isHaan ? "GENERIC_YES" : "GENERIC_NO", isLieAlarm ? SpeechModifier.ForceShouted : SpeechModifier.Force);
+            }
+
+            if (_playInterrogationBeeps)
+            {
+                if (isHaan) Audio.PlaySoundFrontend("Beep_Green", "DLC_HEIST_HACKING_SNAKE_SOUNDS");
+                else Audio.PlaySoundFrontend("Beep_Red", "DLC_HEIST_HACKING_SNAKE_SOUNDS");
+            }
+        }
+
+        private void PlayFacialTalk(Ped ped, bool talking)
+        {
+            if (ped == null || !ped.Exists()) return;
+
+            string dict = talking
+                ? "mp_facial"
+                : (ped.Gender == Gender.Female ? "facials@gen_female@variations@normal" : "facials@gen_male@variations@normal");
+            string clip = talking ? "mic_chatter" : "mood_normal_1";
+
+            Function.Call(Hash.REQUEST_ANIM_DICT, dict);
+            int waits = 0;
+            while (!Function.Call<bool>(Hash.HAS_ANIM_DICT_LOADED, dict) && waits < 20)
+            {
+                Wait(10);
+                waits++;
+            }
+            if (Function.Call<bool>(Hash.HAS_ANIM_DICT_LOADED, dict))
+            {
+                Function.Call(Hash.PLAY_FACIAL_ANIM, ped.Handle, clip, dict);
             }
         }
 
@@ -2236,6 +2265,10 @@ namespace TrainCheckingViral
             _activeBubble.TimeRemaining -= dt;
             if (_activeBubble.TimeRemaining <= 0f || _activeBubble.Target == null || !_activeBubble.Target.Exists() || !_activeBubble.Target.IsAlive)
             {
+                if (_activeBubble.Target != null && _activeBubble.Target.Exists() && _activeBubble.Target.IsAlive)
+                {
+                    PlayFacialTalk(_activeBubble.Target, false);
+                }
                 _activeBubble = null;
                 return;
             }

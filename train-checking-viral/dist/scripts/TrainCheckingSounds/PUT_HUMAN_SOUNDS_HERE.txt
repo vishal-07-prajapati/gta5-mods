@@ -1,0 +1,11 @@
+Put your downloaded or recorded HUMAN voice clips (.mp3 or .wav) in this folder!
+No synthetic music or beeps will play over your voice clips.
+
+Filename prefixes (you can add multiple files for random variety):
+  haan_*.mp3 / haan_*.wav     -> Plays randomly when NPC nods HAAN (e.g. haan_1.mp3, haan_bhai.wav)
+  nahi_*.mp3 / naa_*.mp3      -> Plays randomly when NPC shakes NAHI (e.g. naa_1.mp3, nahi_sir.wav)
+  lie_*.mp3  / jhut_*.wav     -> Plays when Lie Detector catches a lie
+  slap_*.mp3 / thappad_*.wav  -> Plays on Ragdoll Slap
+
+While your custom clip plays, the character's mouth automatically lip-syncs in GTA V!
+If this folder has no matching audio files yet, GTA V's built-in human NPC voice ("GENERIC_YES" / "GENERIC_NO") plays automatically.
