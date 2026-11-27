@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/__pycache__/
+**/bridge_config.json
+*.pdb
+*.deps.json
+*.user
+*.suo
+*.zip
+.vs/
+release/
