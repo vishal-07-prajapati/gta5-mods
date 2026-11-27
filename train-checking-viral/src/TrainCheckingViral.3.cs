@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Media;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
 using GTA;
 using GTA.Math;
@@ -172,6 +175,12 @@ namespace TrainCheckingViral
         private string _scriptsDir;
         private string _configPath;
         private string _eventsPath;
+        private string _soundsDir;
+        private SoundPlayer _soundPlayer;
+        private bool _customHaanNahiSounds = true;
+
+        [DllImport("winmm.dll", CharSet = CharSet.Auto)]
+        private static extern int mciSendString(string command, StringBuilder returnValue, int returnLength, IntPtr winHandle);
 
         // Settings
         private bool _verticalSafeMode = true;
@@ -384,6 +393,12 @@ namespace TrainCheckingViral
 
                 _configPath = Path.Combine(_scriptsDir, "TrainCheckingConfig.ini");
                 _eventsPath = Path.Combine(_scriptsDir, "TrainCheckingEvents.txt");
+                _soundsDir = Path.Combine(_scriptsDir, "TrainCheckingSounds");
+
+                if (!Directory.Exists(_soundsDir))
+                {
+                    Directory.CreateDirectory(_soundsDir);
+                }
 
                 LoadOrCreateConfig();
 
@@ -397,6 +412,7 @@ namespace TrainCheckingViral
                 _scriptsDir = AppDomain.CurrentDomain.BaseDirectory;
                 _configPath = Path.Combine(_scriptsDir, "TrainCheckingConfig.ini");
                 _eventsPath = Path.Combine(_scriptsDir, "TrainCheckingEvents.txt");
+                _soundsDir = Path.Combine(_scriptsDir, "TrainCheckingSounds");
             }
         }
 
@@ -427,7 +443,8 @@ namespace TrainCheckingViral
                     "AutoSlowMo=true\r\n" +
                     "RpCopImmunity=true\r\n" +
                     "AutoWeaponRainbow=false\r\n" +
-                    "WeaponRainbowInterval=0.35\r\n\r\n" +
+                    "WeaponRainbowInterval=0.35\r\n" +
+                    "CustomHaanNahiSounds=true\r\n\r\n" +
                     "[SkyShoutout]\r\n" +
                     "EnableFireworks=true\r\n" +
                     "DurationSeconds=9.0\r\n" +
@@ -465,6 +482,7 @@ namespace TrainCheckingViral
             _rpCopImmunity = cfg.GetValue("VerticalStream", "RpCopImmunity", true);
             _autoWeaponRainbow = cfg.GetValue("VerticalStream", "AutoWeaponRainbow", false);
             _weaponRainbowInterval = ClampFloat(cfg.GetValue("VerticalStream", "WeaponRainbowInterval", 0.35f), 0.08f, 3.0f);
+            _customHaanNahiSounds = cfg.GetValue("VerticalStream", "CustomHaanNahiSounds", true);
 
             _skyFireworksEnabled = cfg.GetValue("SkyShoutout", "EnableFireworks", true);
             _skyDurationSeconds = ClampFloat(cfg.GetValue("SkyShoutout", "DurationSeconds", 9.0f), 3.0f, 25.0f);
@@ -508,6 +526,7 @@ namespace TrainCheckingViral
         {
             Game.TimeScale = 1.0f;
             Game.Player.IgnoredByPolice = false;
+            StopCustomSound();
             EndFakeCall();
             CleanupAllEntities(false);
         }
@@ -1931,13 +1950,13 @@ namespace TrainCheckingViral
             {
                 headline = "HAAN! (YES)";
                 reply = string.IsNullOrWhiteSpace(customText) ? HaanReplies[_rng.Next(HaanReplies.Length)] : customText;
-                Audio.PlaySoundFrontend("CONFIRM_BEEP", "HUD_MINI_GAME_SOUNDSET");
+                PlayInterrogationSound(target, true, false);
             }
             else if (type == InterrogationResponseType.Nahi)
             {
                 headline = "NAHI! (NO)";
                 reply = string.IsNullOrWhiteSpace(customText) ? NahiReplies[_rng.Next(NahiReplies.Length)] : customText;
-                Audio.PlaySoundFrontend("BACK", "HUD_FRONTEND_DEFAULT_SOUNDSET");
+                PlayInterrogationSound(target, false, false);
             }
             else if (type == InterrogationResponseType.LieDetected)
             {
@@ -1949,7 +1968,7 @@ namespace TrainCheckingViral
                     headline = "HAAN! (TRUTH)";
                     reply = string.IsNullOrWhiteSpace(customText) ? HaanReplies[_rng.Next(HaanReplies.Length)] : customText;
                     verdict = "LIE DETECTOR: SACH BOL RAHA HAI!";
-                    Audio.PlaySoundFrontend("MEDAL_UP", "HUD_AWARDS");
+                    PlayInterrogationSound(target, true, false);
                 }
                 else
                 {
@@ -1957,7 +1976,7 @@ namespace TrainCheckingViral
                     headline = "NAHI! (JHUT!)";
                     reply = string.IsNullOrWhiteSpace(customText) ? NahiReplies[_rng.Next(NahiReplies.Length)] : customText;
                     verdict = "LIE DETECTOR: JHUT BOL RAHA HAI!!";
-                    Audio.PlaySoundFrontend("TIMER_STOP", "HUD_MINI_GAME_SOUNDSET");
+                    PlayInterrogationSound(target, false, true);
                 }
             }
             else
@@ -1968,6 +1987,7 @@ namespace TrainCheckingViral
                     ? "Haan sir galti hui, Rs." + bribeAmt.ToString("N0") + " lelo jaane do!"
                     : customText;
                 verdict = "[1] ACCEPT BRIBE   [2] SLAP!";
+                target.PlayAmbientSpeech("GENERIC_HI", SpeechModifier.Force);
                 Audio.PlaySoundFrontend("PICK_UP_MONEY", "HUD_FRONTEND_DEFAULT_SOUNDSET");
             }
 
@@ -2038,8 +2058,104 @@ namespace TrainCheckingViral
             target.ApplyForce(pushDir);
             GameplayCamera.Shake(CameraShake.Hand, 0.35f);
             Audio.PlaySoundFrontend("LOSER", "HUD_AWARDS");
+            PlayCustomSoundByPrefix("slap");
             TriggerSlowMo(1.5f);
             ShowCenterBanner("BHAI NE MAARA THAPPAD!", "Suspect flying on stream!", Color.Orange, 3.0f);
+        }
+
+        private void PlayInterrogationSound(Ped target, bool isHaan, bool isLieAlarm)
+        {
+            if (target != null && target.Exists())
+            {
+                target.PlayAmbientSpeech(isHaan ? "GENERIC_YES" : "GENERIC_NO", isLieAlarm ? SpeechModifier.ForceShouted : SpeechModifier.Force);
+            }
+
+            if (isHaan)
+            {
+                Audio.PlaySoundFrontend("BASE_JUMP_PASSED", "HUD_AWARDS");
+                Audio.PlaySoundFrontend("Beep_Green", "DLC_HEIST_HACKING_SNAKE_SOUNDS");
+                PlayCustomSoundByPrefix("haan", "yes");
+            }
+            else
+            {
+                Audio.PlaySoundFrontend("ERROR", "HUD_FRONTEND_DEFAULT_SOUNDSET");
+                Audio.PlaySoundFrontend("Beep_Red", "DLC_HEIST_HACKING_SNAKE_SOUNDS");
+                if (isLieAlarm)
+                {
+                    if (!PlayCustomSoundByPrefix("lie", "jhut"))
+                    {
+                        PlayCustomSoundByPrefix("nahi", "naa", "no");
+                    }
+                }
+                else
+                {
+                    PlayCustomSoundByPrefix("nahi", "naa", "no");
+                }
+            }
+        }
+
+        private bool PlayCustomSoundByPrefix(params string[] prefixes)
+        {
+            if (!_customHaanNahiSounds || string.IsNullOrEmpty(_soundsDir) || !Directory.Exists(_soundsDir))
+            {
+                return false;
+            }
+
+            try
+            {
+                List<string> matches = new List<string>();
+                string[] allFiles = Directory.GetFiles(_soundsDir);
+                foreach (string file in allFiles)
+                {
+                    string ext = Path.GetExtension(file).ToLowerInvariant();
+                    if (ext != ".wav" && ext != ".mp3") continue;
+
+                    string name = Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
+                    foreach (string p in prefixes)
+                    {
+                        if (name.StartsWith(p.ToLowerInvariant()))
+                        {
+                            matches.Add(file);
+                            break;
+                        }
+                    }
+                }
+
+                if (matches.Count == 0) return false;
+
+                string chosen = matches[_rng.Next(matches.Count)];
+                string chosenExt = Path.GetExtension(chosen).ToLowerInvariant();
+
+                if (chosenExt == ".wav")
+                {
+                    if (_soundPlayer != null) _soundPlayer.Stop();
+                    _soundPlayer = new SoundPlayer(chosen);
+                    _soundPlayer.Play();
+                }
+                else
+                {
+                    mciSendString("close tc_sfx", null, 0, IntPtr.Zero);
+                    mciSendString("open \"" + chosen + "\" type mpegvideo alias tc_sfx", null, 0, IntPtr.Zero);
+                    mciSendString("play tc_sfx", null, 0, IntPtr.Zero);
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private void StopCustomSound()
+        {
+            try
+            {
+                if (_soundPlayer != null) _soundPlayer.Stop();
+                mciSendString("close tc_sfx", null, 0, IntPtr.Zero);
+            }
+            catch
+            {
+            }
         }
 
         private void PlayHeadGesture(Ped ped, bool isYes)

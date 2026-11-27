@@ -11,18 +11,19 @@ Everything inside the same script includes **multiple randomized variants and se
 | File | Purpose |
 |---|---|
 | `dist/scripts/TrainCheckingViral.dll` | Compiled ScriptHookVDotNet v3 mod (no `NativeUI.dll` conflicts; works alongside Menyoo & NativeUI) |
-| `dist/scripts/TrainCheckingConfig.ini` | Hotkeys, vertical safe-zone toggles, sky text settings, and custom Indian addon vehicle names |
+| `dist/scripts/TrainCheckingConfig.ini` | Hotkeys, vertical safe-zone toggles, sky text settings, weapon rainbow & custom Indian addon vehicle names |
 | `dist/scripts/TrainCheckingEvents.txt` | Event queue read by GTA V for sky names, remote Haan/Nahi answers, calls, and chat votes |
+| `dist/scripts/TrainCheckingSounds/` | Sound effects for **Haan / Naa / Slap** (comes with built-in chimes/buzzers; drop your own `haan_*.wav/.mp3` or `nahi_*.wav/.mp3` / `naa_*.wav/.mp3` voice clips here!) |
 | `src/TrainCheckingViral.3.cs` | Full C# source code (can be used instead of the `.dll` if you prefer loose `.3.cs` script loading) |
 | `bridge/live_bridge.py` & `StartLiveBridge.bat` | Local web dashboard + YouTube Live / Streamer.bot / TikFinity webhook bridge (`http://127.0.0.1:8765`) |
 
 ### Install on GTA V Legacy
 1. Make sure your GTA V Legacy folder already has `ScriptHookV.dll` + `dinput8.dll` and `ScriptHookVDotNet.asi` + `ScriptHookVDotNet3.dll` (v3.6+).
-2. Copy all 3 files inside `dist\scripts\` (`TrainCheckingViral.dll`, `TrainCheckingConfig.ini`, `TrainCheckingEvents.txt`) into `<Your GTA V Legacy Folder>\scripts\`.
+2. Copy everything inside `dist\scripts\` (`TrainCheckingViral.dll`, `TrainCheckingConfig.ini`, `TrainCheckingEvents.txt`, and `TrainCheckingSounds\`) into `<Your GTA V Legacy Folder>\scripts\`.
 
 ### Install on GTA V Enhanced (2025/2026 PC Edition)
 1. Make sure your GTA V Enhanced folder uses **ScriptHookV (Enhanced build)** and **ScriptHookVDotNet Enhanced (SHVDNE)** (`ScriptHookVDotNet.asi` + `ScriptHookVDotNet3.dll` + `MinHook.x64.dll`), plus `.NET Framework 4.8` and VC++ 2019 x64 Redistributable.
-2. Copy all 3 files inside `dist\scripts\` into `<Your GTA V Enhanced Folder>\scripts\`.
+2. Copy everything inside `dist\scripts\` (including `TrainCheckingSounds\`) into `<Your GTA V Enhanced Folder>\scripts\`.
 
 > **Important:** Copy **either** `TrainCheckingViral.dll` **or** `src\TrainCheckingViral.3.cs` into `scripts\` — never both at once, or the script loads twice.
 
@@ -43,8 +44,8 @@ All defaults avoid clashing with **Menyoo (`F8`)** and **SHVDN Console (`F4`)**,
 | `P` | Open **On-Screen Punishment Picker** (8 options including Spin Wheel!) |
 | `B` | Open **On-Screen Police Backup Picker** (Partner, SWAT, Naka, Chopper, Cop Immunity) |
 | `U` | **Fake Phone Call** (Incoming ringtone + rotating caller script -> Answer with phone in hand -> End Call) |
-| `PageUp` | **HAAN!** — NPC faces you, varies YES nod gestures, and replies with randomized/custom Hinglish line |
-| `PageDown` | **NAHI!** — NPC faces you, varies NO head-shake/shrug gestures, and replies with randomized/custom Hinglish line |
+| `PageUp` | **HAAN!** — NPC faces you, varies YES nod gestures, **speaks + plays Haan chime/custom sound**, and shows Hinglish reply |
+| `PageDown` | **NAHI!** — NPC faces you, varies NO head-shake/shrug gestures, **speaks + plays Naa buzzer/custom sound**, and shows Hinglish reply |
 | `Insert` | **Random Interrogation Twist** — Rolls Truth, Lie Detected, Bribe Offer, or Suspect Fleeing! |
 | `Delete` | **Thappad / Ragdoll Slap** nearest suspect (with Slow-Mo!) |
 | `K` | Spawn a **Random Track Roadblock** (4 rotating themes: Police Naka, Monster Tankers, 50Cr Supercars, Bus & Tractor!) |
