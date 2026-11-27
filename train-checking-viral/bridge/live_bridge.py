@@ -184,6 +184,7 @@ class BridgeState:
                 "!backup": "BACKUP_COP",
                 "!jailbreak": "JAILBREAK",
                 "!scan": "XRAY_SCAN",
+                "!rainbow": "WEAPON_RAINBOW",
             }
             if cmd in chaos_map:
                 user_cooldowns[author_id] = now
@@ -417,6 +418,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
         <button class="btn-cmd" onclick="sendCmd('BACKUP_NAKA')">Railway Naka</button>
         <button class="btn-cmd" onclick="sendCmd('BACKUP_HELI')">Police Chopper</button>
         <button class="btn-sub" onclick="sendCmd('XRAY_SCAN')">X-Ray Scan</button>
+        <button class="btn-like" onclick="sendCmd('WEAPON_RAINBOW')">Weapon Rainbow</button>
         <button class="btn-danger" onclick="sendCmd('ROADBLOCK')">Roadblock</button>
       </div>
     </div>

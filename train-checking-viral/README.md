@@ -71,6 +71,7 @@ Press **`/`** (game controls pause safely while typing; press `Tab` to autocompl
 | `call` / `call DIG Sahab` | Trigger Fake Incoming Call with rotating dramatic caller lines |
 | `haan <text>` / `nahi <text>` | Make nearest NPC nod YES or shake NO with custom Hinglish text |
 | `lie` / `bribe` / `slow` | Random Interrogation Twist / Bribe Offer / 2.5s Slow-Mo clip mode |
+| `rainbow` / `tint` / `tint fast` | Toggle **Auto Weapon Color Change** (cycles all Mk1 & Mk2 weapon tints; `slow`, `normal`, or `fast`) |
 | `sub <name>` / `like <name>` | Display viewer name in the sky + fireworks |
 | `clean` | Remove all spawned trains, loot, helper cops & peds |
 
@@ -124,7 +125,7 @@ Checking the locomotive driver (`E`) varies both paperwork (`Valid`, `Expired`, 
 - **Punishment Vote**: `!cuff`, `!car`, `!trunk`, `!van`, `!taser`, `!roof`, `!slap`, `!spin`
 - **Verdict Poll**: `!haan`, `!nahi`, `!arrest`, `!free`
 - **Sky Shoutouts**: `!like`, `!sub` (18s cooldown per user)
-- **Chaos & Helper Commands** (toggleable in dashboard): `!backup`, `!jailbreak`, `!scan`, `!siren`, `!bribe`, `!wanted`, `!clearcops`, `!money`, `!roadblock`, `!train`, `!firework`
+- **Chaos & Helper Commands** (toggleable in dashboard): `!backup`, `!jailbreak`, `!scan`, `!rainbow`, `!siren`, `!bribe`, `!wanted`, `!clearcops`, `!money`, `!roadblock`, `!train`, `!firework`
 
 ---
 

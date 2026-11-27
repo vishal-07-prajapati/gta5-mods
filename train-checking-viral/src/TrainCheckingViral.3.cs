@@ -179,6 +179,14 @@ namespace TrainCheckingViral
         private bool _skyFireworksEnabled = true;
         private bool _autoSlowMoEnabled = true;
         private bool _rpCopImmunity = true;
+        private bool _autoWeaponRainbow = false;
+        private float _weaponRainbowInterval = 0.35f;
+        private float _weaponRainbowTimer;
+        private int _weaponTintIndex;
+        private WeaponHash _lastWeaponHash = WeaponHash.Unarmed;
+        private readonly float[] _rainbowSpeedPresets = new[] { 0.70f, 0.35f, 0.14f };
+        private readonly string[] _rainbowSpeedLabels = { "Slow", "Normal", "Fast" };
+        private int _rainbowSpeedIdx = 1;
         private float _skyDurationSeconds = 9.0f;
         private float _skyDistance = 42.0f;
         private float _skyHeight = 16.5f;
@@ -337,7 +345,7 @@ namespace TrainCheckingViral
             "train", "stop", "turbo", "scan", "block", "mode",
             "punish", "spin", "cuff", "car", "trunk", "van", "taser", "roof", "slap",
             "backup", "cop", "swat", "naka", "heli", "imm", "dismiss",
-            "call", "haan", "nahi", "lie", "bribe", "slow", "sub", "like", "tp", "clean"
+            "call", "haan", "nahi", "lie", "bribe", "slow", "rainbow", "tint", "sub", "like", "tp", "clean"
         };
 
         public TrainCheckingViral()
@@ -417,7 +425,9 @@ namespace TrainCheckingViral
                     "VerticalSafeMode=true\r\n" +
                     "ShowGuidesOnStart=false\r\n" +
                     "AutoSlowMo=true\r\n" +
-                    "RpCopImmunity=true\r\n\r\n" +
+                    "RpCopImmunity=true\r\n" +
+                    "AutoWeaponRainbow=false\r\n" +
+                    "WeaponRainbowInterval=0.35\r\n\r\n" +
                     "[SkyShoutout]\r\n" +
                     "EnableFireworks=true\r\n" +
                     "DurationSeconds=9.0\r\n" +
@@ -453,6 +463,8 @@ namespace TrainCheckingViral
             _showVerticalCropGuides = cfg.GetValue("VerticalStream", "ShowGuidesOnStart", false);
             _autoSlowMoEnabled = cfg.GetValue("VerticalStream", "AutoSlowMo", true);
             _rpCopImmunity = cfg.GetValue("VerticalStream", "RpCopImmunity", true);
+            _autoWeaponRainbow = cfg.GetValue("VerticalStream", "AutoWeaponRainbow", false);
+            _weaponRainbowInterval = ClampFloat(cfg.GetValue("VerticalStream", "WeaponRainbowInterval", 0.35f), 0.08f, 3.0f);
 
             _skyFireworksEnabled = cfg.GetValue("SkyShoutout", "EnableFireworks", true);
             _skyDurationSeconds = ClampFloat(cfg.GetValue("SkyShoutout", "DurationSeconds", 9.0f), 3.0f, 25.0f);
@@ -628,6 +640,7 @@ namespace TrainCheckingViral
             if (unscaledDt <= 0f || unscaledDt > 0.25f) unscaledDt = 0.016f;
 
             UpdateSlowMo(unscaledDt);
+            UpdateAutoWeaponColor(unscaledDt);
             ApplyRpCopImmunity();
             KeepTrainControlled();
             PollLiveEvents();
@@ -868,6 +881,10 @@ namespace TrainCheckingViral
                     break;
                 case "slow":
                     TriggerSlowMo(2.5f);
+                    break;
+                case "rainbow":
+                case "tint":
+                    ToggleOrConfigureWeaponRainbow(arg);
                     break;
                 case "sub":
                     EnqueueSkyShoutout(SkyEventType.Subscribe, string.IsNullOrEmpty(arg) ? "VIP_Subscriber" : arg, "THANKS FOR SUBSCRIBING!");
@@ -2994,6 +3011,66 @@ namespace TrainCheckingViral
             }
         }
 
+        private void ToggleOrConfigureWeaponRainbow(string arg)
+        {
+            string low = (arg ?? string.Empty).Trim().ToLowerInvariant();
+            if (low == "fast")
+            {
+                _autoWeaponRainbow = true;
+                _rainbowSpeedIdx = 2;
+                _weaponRainbowInterval = _rainbowSpeedPresets[2];
+            }
+            else if (low == "slow")
+            {
+                _autoWeaponRainbow = true;
+                _rainbowSpeedIdx = 0;
+                _weaponRainbowInterval = _rainbowSpeedPresets[0];
+            }
+            else if (low == "normal")
+            {
+                _autoWeaponRainbow = true;
+                _rainbowSpeedIdx = 1;
+                _weaponRainbowInterval = _rainbowSpeedPresets[1];
+            }
+            else
+            {
+                _autoWeaponRainbow = !_autoWeaponRainbow;
+            }
+
+            ShowCenterBanner(
+                "AUTO WEAPON COLOR: " + (_autoWeaponRainbow ? "ON (" + _rainbowSpeedLabels[_rainbowSpeedIdx] + ")" : "OFF"),
+                "Cycles all weapon tints automatically (Mk1 & Mk2)!",
+                _autoWeaponRainbow ? Color.Magenta : Color.Silver,
+                3.5f);
+        }
+
+        private void UpdateAutoWeaponColor(float dt)
+        {
+            if (!_autoWeaponRainbow) return;
+
+            Ped player = Game.Player.Character;
+            if (player == null || !player.Exists()) return;
+
+            Weapon current = player.Weapons.Current;
+            if (current == null || current.Hash == WeaponHash.Unarmed) return;
+
+            if (current.Hash != _lastWeaponHash)
+            {
+                _lastWeaponHash = current.Hash;
+                _weaponTintIndex = 0;
+            }
+
+            _weaponRainbowTimer += dt;
+            if (_weaponRainbowTimer < _weaponRainbowInterval) return;
+            _weaponRainbowTimer = 0f;
+
+            int tintCount = Function.Call<int>(Hash.GET_WEAPON_TINT_COUNT, (uint)current.Hash);
+            if (tintCount <= 1) return;
+
+            _weaponTintIndex = (_weaponTintIndex + 1) % tintCount;
+            Function.Call(Hash.SET_PED_WEAPON_TINT_INDEX, player.Handle, (uint)current.Hash, _weaponTintIndex);
+        }
+
         #endregion
 
         #region Sky Names, Viewer Polls & Live Bridge Polling
@@ -3126,6 +3203,7 @@ namespace TrainCheckingViral
             else if (upper == "FIREWORK") TriggerSkyFirework(Game.Player.Character.Position + new Vector3(0f, 0f, 22f));
             else if (upper == "CHAOS_SPEED") SetTrainChaosSpeed(42.0f);
             else if (upper == "XRAY_SCAN") StartWagonXrayScan();
+            else if (upper == "WEAPON_RAINBOW") ToggleOrConfigureWeaponRainbow(string.Empty);
             else if (upper == "FAKE_CALL") AdvanceFakePhoneCall(actor != "Streamer" ? actor : null);
             else if (upper == "BACKUP_COP") ExecutePoliceBackup(0);
             else if (upper == "BACKUP_SWAT") ExecutePoliceBackup(1);
@@ -3416,7 +3494,7 @@ namespace TrainCheckingViral
 
         private void HandleMenuInput(Keys key)
         {
-            const int menuItemCount = 16;
+            const int menuItemCount = 17;
 
             if (key == Keys.Up || key == Keys.NumPad8)
             {
@@ -3441,6 +3519,11 @@ namespace TrainCheckingViral
                     int t = ((int)_trainTheme - 1 + _themeLabels.Length) % _themeLabels.Length;
                     _trainTheme = (TrainThemePreset)t;
                 }
+                else if (_menuIndex == 12)
+                {
+                    _rainbowSpeedIdx = (_rainbowSpeedIdx - 1 + _rainbowSpeedPresets.Length) % _rainbowSpeedPresets.Length;
+                    _weaponRainbowInterval = _rainbowSpeedPresets[_rainbowSpeedIdx];
+                }
                 Audio.PlaySoundFrontend("NAV_LEFT_RIGHT", "HUD_FRONTEND_DEFAULT_SOUNDSET");
             }
             else if (key == Keys.Right || key == Keys.NumPad6)
@@ -3455,6 +3538,11 @@ namespace TrainCheckingViral
                 {
                     int t = ((int)_trainTheme + 1) % _themeLabels.Length;
                     _trainTheme = (TrainThemePreset)t;
+                }
+                else if (_menuIndex == 12)
+                {
+                    _rainbowSpeedIdx = (_rainbowSpeedIdx + 1) % _rainbowSpeedPresets.Length;
+                    _weaponRainbowInterval = _rainbowSpeedPresets[_rainbowSpeedIdx];
                 }
                 Audio.PlaySoundFrontend("NAV_LEFT_RIGHT", "HUD_FRONTEND_DEFAULT_SOUNDSET");
             }
@@ -3523,16 +3611,19 @@ namespace TrainCheckingViral
                     _autoSlowMoEnabled = !_autoSlowMoEnabled;
                     break;
                 case 12:
-                    EnqueueSkyShoutout(SkyEventType.Subscribe, "ViralViewer_" + _rng.Next(10, 99), "THANKS FOR SUBSCRIBING!");
+                    _autoWeaponRainbow = !_autoWeaponRainbow;
                     break;
                 case 13:
-                    EnqueueSkyShoutout(SkyEventType.Like, "StreamFan_" + _rng.Next(10, 99), "LIKED THE STREAM!");
+                    EnqueueSkyShoutout(SkyEventType.Subscribe, "ViralViewer_" + _rng.Next(10, 99), "THANKS FOR SUBSCRIBING!");
                     break;
                 case 14:
+                    EnqueueSkyShoutout(SkyEventType.Like, "StreamFan_" + _rng.Next(10, 99), "LIKED THE STREAM!");
+                    break;
+                case 15:
                     _verticalSafeMode = !_verticalSafeMode;
                     _showVerticalCropGuides = _verticalSafeMode;
                     break;
-                case 15:
+                case 16:
                     CleanupAllEntities(true);
                     _menuOpen = false;
                     break;
@@ -3543,7 +3634,7 @@ namespace TrainCheckingViral
         {
             float x = _verticalSafeMode ? 0.50f : 0.14f;
             float w = _verticalSafeMode ? 0.27f : 0.24f;
-            float startY = 0.21f;
+            float startY = 0.20f;
 
             Function.Call(Hash.DRAW_RECT, x, startY - 0.042f, w, 0.056f, 190, 28, 36, 240);
             DrawScreenText("TRAIN CHECKING VIRAL", x, startY - 0.062f, 0.42f, Color.White, 4, true);
@@ -3563,6 +3654,7 @@ namespace TrainCheckingViral
                 "Open Police Backup Picker [B]",
                 "Trigger Fake Phone Call [U]",
                 "Auto Slow-Mo Clips: " + (_autoSlowMoEnabled ? "ON" : "OFF"),
+                "< Auto Weapon Color: " + (_autoWeaponRainbow ? _rainbowSpeedLabels[_rainbowSpeedIdx] : "OFF") + " >",
                 "Test Sky SUBSCRIBER [F9]",
                 "Test Sky LIKE Name",
                 "Vertical 9:16 Guides: " + (_showVerticalCropGuides ? "ON" : "OFF"),
